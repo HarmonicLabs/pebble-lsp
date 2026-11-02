@@ -33,6 +33,12 @@ A VS Code Language Server Protocol (LSP) extension for the Pebble programming la
   - Error ranges and positions
   - Related information and emit stack traces
 
+- **Run Tests** (`Pebble: Run Tests` in the command palette): runs the `test` blocks of the
+  open file and underlines each failing test where it failed, in whichever file that is
+  (the compiler's source maps say which line of the Pebble source failed). The diagnostic's
+  related information lists the open calls and the test itself; editing a file clears its
+  test diagnostics until the next run.
+
 - **Document Highlighting**: Highlights related code elements when cursor is positioned on:
   - Function declarations and their body statements
   - Control flow statements (if, for, while, etc.)

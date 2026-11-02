@@ -52,6 +52,12 @@ import * as fs from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import Parser from 'tree-sitter';
 import Pebble from '@harmoniclabs/tree-sitter-pebble';
+import { testFailureDiagnostics } from './testDiagnostics.js';
+
+/** runs a file's tests; its failures become diagnostics where they failed (sourcemaps) */
+const RUN_TESTS_COMMAND = 'pebble.server.runTests';
+/** diagnostics of the last test run, by file; a file's are dropped when it changes */
+const testDiagnosticsByUri = new Map<string, Diagnostic[]>();
 
 const parser = new Parser();
 parser.setLanguage(Pebble as unknown as Parser.Language);
@@ -1397,6 +1403,9 @@ connection.onInitialize(() => {
 				legend: semanticTokensLegend,
 				full: true,
 			},
+			executeCommandProvider: {
+				commands: [ RUN_TESTS_COMMAND ],
+			},
 		}
 	};
 	return result;
@@ -1418,9 +1427,70 @@ connection.languages.diagnostics.on(async (params) => {
 });
 
 documents.onDidChangeContent(async (change) => {
+	// the last test run's positions no longer match the text
+	testDiagnosticsByUri.delete( change.document.uri );
 	const diagnostics = await validateTextDocument(change.document);
 	connection.sendDiagnostics({ uri: change.document.uri, diagnostics });
 });
+
+connection.onExecuteCommand(async (params) => {
+	if( params.command !== RUN_TESTS_COMMAND ) return undefined;
+	const uri = params.arguments?.[0];
+	if( typeof uri !== 'string' ) return { error: 'expected the uri of a .pebble file' };
+	return runTests( uri );
+});
+
+/**
+ * Runs the tests of the file at `uri` and publishes a diagnostic for each failing test where
+ * it failed, with the open calls as related information.
+ */
+async function runTests( uri: string ): Promise<{ passed: number; failed: number; skipped: number } | { error: string }>
+{
+	const documentPath = fileURLToPath( uri );
+	const root = path.dirname( documentPath ) + '/';
+	let text = documents.get( uri )?.getText();
+	if( text === undefined ) {
+		try { text = fs.readFileSync( documentPath, 'utf-8' ); }
+		catch { return { error: 'cannot read ' + documentPath }; }
+	}
+
+	let results;
+	try {
+		const compiler = new Compiler( createLspCompilerIoApi( documentPath, text ), { ...defaultOptions, compilerVersion: COMPILER_VERSION } );
+		results = await compiler.test({ entry: documentPath, root });
+	} catch ( error ) {
+		return { error: error instanceof Error ? error.message : String( error ) };
+	}
+
+	const byUri = new Map<string, Diagnostic[]>();
+	for( const d of testFailureDiagnostics( results, root ) )
+	{
+		const diagnostic: Diagnostic = {
+			range: d.range,
+			severity: DiagnosticSeverity.Error,
+			source: 'pebble test',
+			message: d.message,
+			relatedInformation: d.related.map( r => ({ location: { uri: r.uri, range: r.range }, message: r.message }) ),
+		};
+		byUri.set( d.uri, [ ...( byUri.get( d.uri ) ?? [] ), diagnostic ] );
+	}
+
+	// replace the previous run's diagnostics, also in files that have none now
+	const touched = new Set([ ...testDiagnosticsByUri.keys(), ...byUri.keys() ]);
+	testDiagnosticsByUri.clear();
+	for( const [ u, ds ] of byUri ) testDiagnosticsByUri.set( u, ds );
+	for( const u of touched )
+	{
+		const open = documents.get( u );
+		const diagnostics = open !== undefined ? await validateTextDocument( open ) : ( byUri.get( u ) ?? [] );
+		connection.sendDiagnostics({ uri: u, diagnostics });
+	}
+	connection.languages.diagnostics.refresh();
+
+	const failed = results.filter( r => !r.passed && !r.skippedReason ).length;
+	const skipped = results.filter( r => r.skippedReason ).length;
+	return { passed: results.length - failed - skipped, failed, skipped };
+}
 
 function pebbleCategoryToSeverity(category: number): DiagnosticSeverity {
 	switch (category) {
@@ -1433,6 +1503,13 @@ function pebbleCategoryToSeverity(category: number): DiagnosticSeverity {
 }
 
 async function validateTextDocument(textDocument: TextDocument): Promise<Diagnostic[]> {
+	return [
+		...await compileDiagnostics( textDocument ),
+		...( testDiagnosticsByUri.get( textDocument.uri ) ?? [] ),
+	];
+}
+
+async function compileDiagnostics(textDocument: TextDocument): Promise<Diagnostic[]> {
 	const documentPath = fileURLToPath(textDocument.uri);
 	const documentText = textDocument.getText();
 

@@ -3,7 +3,7 @@
 	"displayName": "Pebble Language",
 	"description": "Language support for Pebble including syntax highlighting and LSP",
 	"publisher": "HarmonicLabs",
-	"version": "0.3.0",
+	"version": "0.6.0",
 	"repository": "https://github.com/HarmonicLabs/pebble-lsp",
 	"icon": "assets/icon.png",
 	"categories": [
@@ -99,7 +99,22 @@
 				"language": "pebble",
 				"path": "./snippets/pebble.code-snippets"
 			}
-		]
+		],
+		"commands": [
+			{
+				"command": "pebble.runTests",
+				"title": "Run Tests",
+				"category": "Pebble"
+			}
+		],
+		"menus": {
+			"commandPalette": [
+				{
+					"command": "pebble.runTests",
+					"when": "editorLangId == pebble"
+				}
+			]
+		}
 	},
 	"scripts": {
 		"vscode:prepublish": "npm run compile",

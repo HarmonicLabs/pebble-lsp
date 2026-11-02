@@ -1,7 +1,8 @@
 import * as path from 'path';
-import { workspace, ExtensionContext } from 'vscode';
+import { commands, window, workspace, ExtensionContext } from 'vscode';
 
 import {
+	ExecuteCommandRequest,
 	LanguageClient,
 	LanguageClientOptions,
 	ServerOptions,
@@ -44,6 +45,22 @@ export function activate(context: ExtensionContext) {
 
 	// Start the client. This will also launch the server
 	client.start();
+
+	// runs the tests of the open file; failures show where they failed (sourcemaps)
+	context.subscriptions.push( commands.registerCommand( 'pebble.runTests', async () => {
+		const document = window.activeTextEditor?.document;
+		if( !document || document.languageId !== 'pebble' ) {
+			window.showWarningMessage( 'Pebble: open a .pebble file to run its tests' );
+			return;
+		}
+		const summary = await client.sendRequest( ExecuteCommandRequest.type, {
+			command: 'pebble.server.runTests',
+			arguments: [ document.uri.toString() ],
+		});
+		if( summary?.error ) window.showErrorMessage( `Pebble tests: ${summary.error}` );
+		else if( summary?.failed > 0 ) window.showWarningMessage( `Pebble tests: ${summary.failed} failed, ${summary.passed} passed` );
+		else window.showInformationMessage( `Pebble tests: ${summary?.passed ?? 0} passed` );
+	}));
 }
 
 export function deactivate(): Thenable<void> | undefined {
