@@ -104,6 +104,35 @@ const semanticTokensLegend: SemanticTokensLegend = {
 	tokenModifiers: [...SEMANTIC_TOKEN_MODIFIERS],
 };
 
+/**
+ * The options of the project a document belongs to: its nearest `pebble.config.json`, merged
+ * over the defaults as the CLI does (e.g. `targetPlutusVersion`, `encodingStrategy`). The
+ * compiler version stays this server's: a project pinning another must still be checked.
+ */
+function projectCompilerOptions( documentPath: string ) {
+	let dir = path.dirname( documentPath );
+	let config: Record<string, any> = {};
+	for( let depth = 0; depth < 64; depth++ ) {
+		const file = path.join( dir, 'pebble.config.json' );
+		if( fs.existsSync( file ) ) {
+			try {
+				const parsed = JSON.parse( fs.readFileSync( file, 'utf-8' ) );
+				if( parsed && typeof parsed === 'object' && !Array.isArray( parsed ) ) config = parsed;
+			} catch {}
+			break;
+		}
+		const parent = path.dirname( dir );
+		if( parent === dir ) break;
+		dir = parent;
+	}
+	return {
+		...defaultOptions,
+		...config,
+		uplcOptimizations: { ...defaultOptions.uplcOptimizations, ...( config.uplcOptimizations ?? {} ) },
+		compilerVersion: COMPILER_VERSION,
+	};
+}
+
 function createLspCompilerIoApi( currentDocPath: string, currentDocText: string ): CompilerIoApi {
 	return {
 		stdout: { write() {} },
@@ -1456,7 +1485,7 @@ async function runTests( uri: string ): Promise<{ passed: number; failed: number
 
 	let results;
 	try {
-		const compiler = new Compiler( createLspCompilerIoApi( documentPath, text ), { ...defaultOptions, compilerVersion: COMPILER_VERSION } );
+		const compiler = new Compiler( createLspCompilerIoApi( documentPath, text ), projectCompilerOptions( documentPath ) );
 		results = await compiler.test({ entry: documentPath, root });
 	} catch ( error ) {
 		return { error: error instanceof Error ? error.message : String( error ) };
@@ -1518,7 +1547,7 @@ async function compileDiagnostics(textDocument: TextDocument): Promise<Diagnosti
 		const io = createLspCompilerIoApi( documentPath, documentText );
 		// `@harmoniclabs/pebble@0.2.0+` requires a CompilerOptions on the
 		// constructor; `compilerVersion` is mandatory and policed at runtime.
-		const compiler = new Compiler( io, { ...defaultOptions, compilerVersion: COMPILER_VERSION } );
+		const compiler = new Compiler( io, projectCompilerOptions( documentPath ) );
 		const result = await compiler.check({ entry: documentPath, root: path.dirname( documentPath ) + '/' });
 		// cache for hover / completion
 		checkResultCache.set( textDocument.uri, result );
