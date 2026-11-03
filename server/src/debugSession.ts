@@ -313,7 +313,17 @@ export class PebbleDebugSession
 		if( outer.length > 0 ) scopes.push({ name: 'Outer', presentationHint: 'locals', variablesReference: this.ref( () => outer.map( v => this.variable( v ) ) ), expensive: false });
 		if( frameId === 0 ) {
 			const declared = run.declaredAt( this.current );
-			if( declared.length > 0 ) scopes.unshift({ name: 'Declared here', presentationHint: 'locals', variablesReference: this.ref( () => declared.map( v => this.variable( v ) ) ), expensive: false });
+			const step = run.steps[ this.current ];
+			// the `return` that ends a call shows what it returned
+			const returned = step.returned !== undefined
+				? [ this.nodeVariable( '(returns)', decodeValue( step.returned, functionOf( step.frame ).returnType ), typeName( functionOf( step.frame ).returnType ), '(returns)' ) ]
+				: [];
+			if( declared.length > 0 || returned.length > 0 ) scopes.unshift({
+				name: 'Declared here',
+				presentationHint: 'locals',
+				variablesReference: this.ref( () => declared.map( v => this.variable( v ) ).concat( returned ) ),
+				expensive: false,
+			});
 		}
 		return scopes;
 	}
