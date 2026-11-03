@@ -1,5 +1,18 @@
 import * as path from 'path';
-import { commands, window, workspace, ExtensionContext } from 'vscode';
+import {
+	commands,
+	debug,
+	languages,
+	window,
+	workspace,
+	CodeLens,
+	DebugAdapterExecutable,
+	DebugConfiguration,
+	ExtensionContext,
+	Range,
+	Uri,
+	WorkspaceFolder,
+} from 'vscode';
 
 import {
 	ExecuteCommandRequest,
@@ -61,6 +74,97 @@ export function activate(context: ExtensionContext) {
 		else if( summary?.failed > 0 ) window.showWarningMessage( `Pebble tests: ${summary.failed} failed, ${summary.passed} passed` );
 		else window.showInformationMessage( `Pebble tests: ${summary?.passed ?? 0} passed` );
 	}));
+
+	registerDebugger( context );
+}
+
+/**
+ * The `pebble` debugger: the adapter (`server/out/debugAdapter.js`, run with the system Node
+ * like the server) records the whole evaluation first, so it steps backwards as well as
+ * forwards. A "Debug test" lens sits above every test; F5 without a launch configuration
+ * debugs the test the cursor is in.
+ */
+function registerDebugger( context: ExtensionContext ) {
+	const adapter = context.asAbsolutePath( path.join( 'server', 'out', 'debugAdapter.js' ) );
+	context.subscriptions.push( debug.registerDebugAdapterDescriptorFactory( 'pebble', {
+		createDebugAdapterDescriptor: () => new DebugAdapterExecutable( 'node', [ adapter ] ),
+	}));
+
+	context.subscriptions.push( debug.registerDebugConfigurationProvider( 'pebble', {
+		resolveDebugConfiguration( folder: WorkspaceFolder | undefined, config: DebugConfiguration ) {
+			// no launch.json: the test under the cursor
+			if( !config.type && !config.request && !config.name ) {
+				const at = testAtCursor();
+				if( at === undefined ) {
+					window.showWarningMessage( 'Pebble: put the cursor in a test to debug it' );
+					return undefined;
+				}
+				return { type: 'pebble', request: 'launch', name: `Debug test ${at.name}`, file: at.file, test: at.name, cwd: folder?.uri.fsPath };
+			}
+			if( config.request === 'launch' && !config.test && !config.evaluation ) {
+				const at = testAtCursor();
+				if( at !== undefined ) {
+					config.test = at.name;
+					config.file = config.file || at.file;
+				}
+			}
+			if( !config.cwd && folder !== undefined ) config.cwd = folder.uri.fsPath;
+			return config;
+		},
+	}));
+
+	context.subscriptions.push( languages.registerCodeLensProvider( { language: 'pebble', scheme: 'file' }, {
+		provideCodeLenses( document ) {
+			const lenses: CodeLens[] = [];
+			const text = document.getText();
+			for( const m of text.matchAll( TEST_DECL ) ) {
+				const pos = document.positionAt( m.index! + m[0].indexOf( 'test' ) );
+				lenses.push( new CodeLens( new Range( pos, pos ), {
+					title: 'Debug test',
+					command: 'pebble.debugTest',
+					arguments: [ document.uri.fsPath, m[1] ],
+				}));
+			}
+			return lenses;
+		},
+	}));
+
+	context.subscriptions.push( commands.registerCommand( 'pebble.debugTest', async ( file?: string, name?: string ) => {
+		if( !file || !name ) {
+			const at = testAtCursor();
+			if( at === undefined ) {
+				window.showWarningMessage( 'Pebble: put the cursor in a test to debug it' );
+				return;
+			}
+			file = at.file;
+			name = at.name;
+		}
+		const folder = workspace.getWorkspaceFolder( Uri.file( file ) );
+		await debug.startDebugging( folder, {
+			type: 'pebble',
+			request: 'launch',
+			name: `Debug test ${name}`,
+			file,
+			test: name,
+			cwd: folder?.uri.fsPath,
+		});
+	}));
+}
+
+/** `test name(` at the start of a line */
+const TEST_DECL = /^[ \t]*test[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(/gm;
+
+/** the test declared at or above the cursor of the active pebble editor */
+function testAtCursor(): { file: string, name: string } | undefined {
+	const editor = window.activeTextEditor;
+	if( editor === undefined || editor.document.languageId !== 'pebble' ) return undefined;
+	const offset = editor.document.offsetAt( editor.selection.active );
+	let found: string | undefined = undefined;
+	for( const m of editor.document.getText().matchAll( TEST_DECL ) ) {
+		if( m.index! > offset ) break;
+		found = m[1];
+	}
+	return found === undefined ? undefined : { file: editor.document.uri.fsPath, name: found };
 }
 
 export function deactivate(): Thenable<void> | undefined {

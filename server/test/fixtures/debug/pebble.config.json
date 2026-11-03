@@ -1,0 +1,4 @@
+{
+    "entry": "./src/index.test.pebble",
+    "outDir": "./out"
+}

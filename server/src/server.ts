@@ -53,6 +53,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import Parser from 'tree-sitter';
 import Pebble from '@harmoniclabs/tree-sitter-pebble';
 import { testFailureDiagnostics } from './testDiagnostics.js';
+import { projectCompilerOptions } from './project.js';
 
 /** runs a file's tests; its failures become diagnostics where they failed (sourcemaps) */
 const RUN_TESTS_COMMAND = 'pebble.server.runTests';
@@ -103,35 +104,6 @@ const semanticTokensLegend: SemanticTokensLegend = {
 	tokenTypes: [...SEMANTIC_TOKEN_TYPES],
 	tokenModifiers: [...SEMANTIC_TOKEN_MODIFIERS],
 };
-
-/**
- * The options of the project a document belongs to: its nearest `pebble.config.json`, merged
- * over the defaults as the CLI does (e.g. `targetPlutusVersion`, `encodingStrategy`). The
- * compiler version stays this server's: a project pinning another must still be checked.
- */
-function projectCompilerOptions( documentPath: string ) {
-	let dir = path.dirname( documentPath );
-	let config: Record<string, any> = {};
-	for( let depth = 0; depth < 64; depth++ ) {
-		const file = path.join( dir, 'pebble.config.json' );
-		if( fs.existsSync( file ) ) {
-			try {
-				const parsed = JSON.parse( fs.readFileSync( file, 'utf-8' ) );
-				if( parsed && typeof parsed === 'object' && !Array.isArray( parsed ) ) config = parsed;
-			} catch {}
-			break;
-		}
-		const parent = path.dirname( dir );
-		if( parent === dir ) break;
-		dir = parent;
-	}
-	return {
-		...defaultOptions,
-		...config,
-		uplcOptimizations: { ...defaultOptions.uplcOptimizations, ...( config.uplcOptimizations ?? {} ) },
-		compilerVersion: COMPILER_VERSION,
-	};
-}
 
 function createLspCompilerIoApi( currentDocPath: string, currentDocText: string ): CompilerIoApi {
 	return {

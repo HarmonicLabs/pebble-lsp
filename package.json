@@ -21,6 +21,11 @@
 		"vscode": "^1.85.0"
 	},
 	"main": "./client/out/extension",
+	"activationEvents": [
+		"onLanguage:pebble",
+		"onDebugResolve:pebble",
+		"onDebugDynamicConfigurations:pebble"
+	],
 	"contributes": {
 		"languages": [
 			{
@@ -105,6 +110,11 @@
 				"command": "pebble.runTests",
 				"title": "Run Tests",
 				"category": "Pebble"
+			},
+			{
+				"command": "pebble.debugTest",
+				"title": "Debug Test",
+				"category": "Pebble"
 			}
 		],
 		"menus": {
@@ -112,9 +122,96 @@
 				{
 					"command": "pebble.runTests",
 					"when": "editorLangId == pebble"
+				},
+				{
+					"command": "pebble.debugTest",
+					"when": "editorLangId == pebble"
 				}
 			]
-		}
+		},
+		"breakpoints": [
+			{
+				"language": "pebble"
+			}
+		],
+		"debuggers": [
+			{
+				"type": "pebble",
+				"label": "Pebble",
+				"languages": [
+					"pebble"
+				],
+				"configurationAttributes": {
+					"launch": {
+						"properties": {
+							"test": {
+								"type": "string",
+								"description": "The test to debug: its name, or part of it no other test's name contains."
+							},
+							"file": {
+								"type": "string",
+								"description": "The file the test is in. With \"evaluation\", any file of the project (it locates pebble.config.json).",
+								"default": "${file}"
+							},
+							"evaluation": {
+								"type": "string",
+								"description": "A saved script evaluation to replay against the project (buildooor's saveFailedEvaluations writes them)."
+							},
+							"stopOnEntry": {
+								"type": "boolean",
+								"description": "Stop at the first statement; otherwise run to the first breakpoint or to the failure.",
+								"default": true
+							},
+							"maxStates": {
+								"type": "number",
+								"description": "Machine states recorded at most.",
+								"default": 2000000
+							}
+						}
+					}
+				},
+				"initialConfigurations": [
+					{
+						"type": "pebble",
+						"request": "launch",
+						"name": "Debug a Pebble test",
+						"file": "${file}",
+						"test": ""
+					},
+					{
+						"type": "pebble",
+						"request": "launch",
+						"name": "Replay a failed script evaluation",
+						"file": "${workspaceFolder}/pebble.config.json",
+						"evaluation": "${workspaceFolder}/failed/<file>.json"
+					}
+				],
+				"configurationSnippets": [
+					{
+						"label": "Pebble: debug a test",
+						"description": "Steps through a test of a .pebble file, forwards and backwards",
+						"body": {
+							"type": "pebble",
+							"request": "launch",
+							"name": "Debug ${1:test}",
+							"file": "^\"\\${file}\"",
+							"test": "${1:test}"
+						}
+					},
+					{
+						"label": "Pebble: replay a failed script evaluation",
+						"description": "Steps through a script evaluation buildooor saved",
+						"body": {
+							"type": "pebble",
+							"request": "launch",
+							"name": "Replay ${1:evaluation}",
+							"file": "^\"\\${workspaceFolder}/pebble.config.json\"",
+							"evaluation": "${1:failed/evaluation.json}"
+						}
+					}
+				]
+			}
+		]
 	},
 	"scripts": {
 		"vscode:prepublish": "npm run compile",
