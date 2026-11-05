@@ -1,0 +1,17 @@
+function check( a: int ): int {
+    assert a > 10 else "a too small";
+    return a;
+}
+
+function entry( a: int ): int {
+    const b = check( a );
+    return b + 1;
+}
+
+test small() {
+    assert entry( 5 ) == 6;
+}
+
+test fine() {
+    assert entry( 20 ) == 21;
+}

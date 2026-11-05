@@ -19,10 +19,15 @@ export default tseslint.config(
 	},
 	js.configs.recommended,
 	...tseslint.configs.recommended,
-	// the scripts and the server's tests run in Node.js
+	// the scripts and the tests run in Node.js
 	{
-		files: [ '**/*.mjs' ],
+		files: [ '**/*.mjs', '**/*.cjs' ],
 		languageOptions: { globals: globals.node },
+	},
+	{
+		files: [ '**/*.cjs' ],
+		languageOptions: { sourceType: 'commonjs' },
+		rules: { '@typescript-eslint/no-require-imports': 'off' },
 	},
 	{
 		plugins: {

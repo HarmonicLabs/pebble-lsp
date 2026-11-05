@@ -159,7 +159,7 @@ export class DiagnosticsPublisher
 			const diagnostics = [ ...( compiled ?? [] ), ...( this.tests.get( file ) ?? [] ) ];
 			const key = JSON.stringify( diagnostics );
 			const covered = compiled !== undefined || this.tests.has( file );
-			if( this.sent.get( file ) !== key ) this.send( uriOf( file ), diagnostics );
+			if( this.sent.get( file ) !== key ) this.send( this.workspace.uriFor( file ), diagnostics );
 			// a file no check covers any more is cleared once, then forgotten
 			if( covered ) this.sent.set( file, key );
 			else this.sent.delete( file );

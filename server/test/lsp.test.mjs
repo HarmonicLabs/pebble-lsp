@@ -176,3 +176,18 @@ test( 'contracts: `this.param`, the context, a state field', async () => {
 	assert.ok( [ 'tx', 'state', 'spendingRef' ].every( n => items.some( i => i.label === n ) ), JSON.stringify( items.map( i => i.label ) ) );
 	client.change( ESCROW, escrowText );
 });
+
+// VS Code on Windows spells file URIs its own way (`file:///c%3A/...`): the open document was
+// looked up by the URI the server made from its path, missed, and its unsaved text ignored
+test( 'an open document is found however the client spells its URI', async () => {
+	const spelled = uri( OTHER ).replace( /\/([a-z])([a-z]*)\//, ( _, c, rest ) => `/%${c.charCodeAt( 0 ).toString( 16 )}${rest}/` );
+	assert.notEqual( spelled, uri( OTHER ) );
+	const broken = readFileSync( OTHER, 'utf8' ).replace( 'return rectName( c );', 'return 1;' );
+	client.open( OTHER, broken, spelled );
+	try {
+		const deadline = Date.now() + 5000;
+		while( !( client.publishedAt( spelled )?.length > 0 ) && Date.now() < deadline ) await new Promise( r => setTimeout( r, 100 ) );
+		assert.equal( client.publishedAt( spelled )?.[0]?.message, "Type 'int' is not assignable to type 'bytes'." );
+	}
+	finally { client.close( OTHER, spelled ); }
+});

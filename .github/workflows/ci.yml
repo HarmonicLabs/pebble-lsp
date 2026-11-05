@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # Until @harmoniclabs/pebble 0.6.0 and @harmoniclabs/plutus-machine 3.1.0 are on npm, the
+      # server installs them from tarballs of their checkouts next to this one (see the README)
+      - uses: actions/checkout@v4
+        with: { path: pebble-lsp }
+      - uses: actions/checkout@v4
+        with: { repository: HarmonicLabs/pebble, ref: pebble-0.6.0, path: pebble }
+      - uses: actions/checkout@v4
+        with: { repository: HarmonicLabs/plutus-machine, ref: pebble-0.6.0, path: plutus-machine }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: plutus-machine
+        working-directory: plutus-machine
+        run: npm ci && npm run build && npm pack
+      - name: pebble
+        working-directory: pebble/packages/pebble
+        run: |
+          npm install --no-save ../../../plutus-machine/harmoniclabs-plutus-machine-3.1.0.tgz
+          npm run build
+          npm pack
+
+      - name: install
+        working-directory: pebble-lsp
+        run: |
+          npm ci --ignore-scripts
+          (cd client && npm ci)
+          (cd server && npm run local-deps -- --no-build)
+      - name: lint
+        working-directory: pebble-lsp
+        run: npm run lint
+      - name: tests (grammar, server)
+        working-directory: pebble-lsp
+        run: npm test
+      - name: the server tests on the bundled server
+        working-directory: pebble-lsp
+        run: npm run bundle && node --test server/test/lsp.test.mjs
+        env:
+          PEBBLE_LSP_SERVER: ${{ github.workspace }}/pebble-lsp/server/dist/server.cjs
+      - name: integration tests, in VS Code
+        working-directory: pebble-lsp
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:integration
+      - name: package
+        working-directory: pebble-lsp
+        run: npm run package
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: pebble-lsp-vsix
+          path: pebble-lsp/*.vsix

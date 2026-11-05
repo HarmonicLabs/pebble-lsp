@@ -48,9 +48,10 @@ export async function startServer() {
 		init,
 		published,
 		request: ( method, params ) => connection.sendRequest( method, params ),
-		open( file, text = readFileSync( file, 'utf8' ) ) {
+		/** `at`: the URI the client names the file by (clients spell them their own way) */
+		open( file, text = readFileSync( file, 'utf8' ), at = uri( file ) ) {
 			versions.set( file, 1 );
-			connection.sendNotification( 'textDocument/didOpen', { textDocument: { uri: uri( file ), languageId: 'pebble', version: 1, text } } );
+			connection.sendNotification( 'textDocument/didOpen', { textDocument: { uri: at, languageId: 'pebble', version: 1, text } } );
 			return text;
 		},
 		change( file, text ) {
@@ -58,8 +59,13 @@ export async function startServer() {
 			versions.set( file, version );
 			connection.sendNotification( 'textDocument/didChange', { textDocument: { uri: uri( file ), version }, contentChanges: [ { text } ] } );
 		},
-		close( file ) {
-			connection.sendNotification( 'textDocument/didClose', { textDocument: { uri: uri( file ) } } );
+		close( file, at = uri( file ) ) {
+			connection.sendNotification( 'textDocument/didClose', { textDocument: { uri: at } } );
+		},
+		/** the diagnostics last published under the URI `at` */
+		publishedAt( at ) {
+			const all = published.get( at );
+			return all ? all[ all.length - 1 ] : undefined;
 		},
 		/** the last diagnostics published for `file` once `ok` holds for them (5 s at most) */
 		diagnostics( file, ok = () => true ) {

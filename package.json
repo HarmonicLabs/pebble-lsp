@@ -220,6 +220,7 @@
 		"lint": "eslint",
 		"test": "npm run test:grammar && cd server && npm test",
 		"test:grammar": "vscode-tmgrammar-test -g syntaxes/pebble.tmLanguage.json \"syntaxes/tests/*.test.pebble\"",
+		"test:integration": "node test/integration/run.mjs",
 		"package": "vsce package --no-dependencies",
 		"postinstall": "cd client && npm install && cd ../server && npm install && cd .."
 	},
@@ -227,6 +228,7 @@
 		"@eslint/js": "^9.13.0",
 		"@stylistic/eslint-plugin": "5.10.0",
 		"@types/node": "^20",
+		"@vscode/test-electron": "3.1.0",
 		"@vscode/vsce": "4.0.0",
 		"esbuild": "0.28.2",
 		"eslint": "^9.13.0",

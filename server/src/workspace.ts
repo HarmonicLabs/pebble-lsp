@@ -30,9 +30,22 @@ export class Workspace
 
 	constructor( readonly documents: TextDocuments<TextDocument> ) {}
 
+	/**
+	 * the open document of `file`: found by its path, since clients spell file URIs their own way
+	 * (VS Code on Windows: `file:///c%3A/...`, where `uriOf` gives `file:///C:/...`)
+	 */
 	document( file: string ): TextDocument | undefined
 	{
-		return this.documents.get( uriOf( file ) );
+		const exact = this.documents.get( uriOf( file ) );
+		if( exact ) return exact;
+		for( const document of this.documents.all() ) if( fileOf( document.uri ) === file ) return document;
+		return undefined;
+	}
+
+	/** the URI of `file`: the open document's own, else one made from its path */
+	uriFor( file: string ): string
+	{
+		return this.document( file )?.uri ?? uriOf( file );
 	}
 
 	/** the text of `file`: the open document's, else the disk's */
