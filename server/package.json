@@ -7,9 +7,7 @@
 	},
 	"dependencies": {
 		"@harmoniclabs/pebble": "file:../../pebble/packages/pebble/harmoniclabs-pebble-0.6.0-dev0.tgz",
-		"@harmoniclabs/tree-sitter-pebble": "^0.3.0",
 		"@harmoniclabs/uint8array-utils": "^1.0.4",
-		"tree-sitter": "^0.25.0",
 		"vscode-languageserver": "^9.0.1",
 		"vscode-languageserver-textdocument": "^1.0.11"
 	},
@@ -20,5 +18,8 @@
 	},
 	"overrides": {
 		"@harmoniclabs/plutus-machine": "file:../../plutus-machine/harmoniclabs-plutus-machine-3.1.0.tgz"
+	},
+	"devDependencies": {
+		"@vscode/debugprotocol": "1.68.0"
 	}
 }

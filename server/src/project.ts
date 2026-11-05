@@ -28,18 +28,24 @@ export function projectRootOf( documentPath: string ): string {
  * compiler version stays this server's: a project pinning another must still be checked.
  */
 export function projectCompilerOptions( documentPath: string ) {
-	let config: Record<string, any> = {};
+	let config: Record<string, unknown> = {};
 	const file = findProjectConfig( documentPath );
 	if( file !== undefined ) {
 		try {
 			const parsed = JSON.parse( fs.readFileSync( file, 'utf-8' ) );
 			if( parsed && typeof parsed === 'object' && !Array.isArray( parsed ) ) config = parsed;
-		} catch {}
+		} catch {
+			// one that does not parse: the defaults (the editor's JSON support shows why it does not)
+		}
 	}
+	const optimizations = config.uplcOptimizations;
 	return {
 		...defaultOptions,
 		...config,
-		uplcOptimizations: { ...defaultOptions.uplcOptimizations, ...( config.uplcOptimizations ?? {} ) },
+		uplcOptimizations: {
+			...defaultOptions.uplcOptimizations,
+			...( optimizations && typeof optimizations === 'object' ? optimizations : {} ),
+		},
 		compilerVersion: COMPILER_VERSION,
 	};
 }

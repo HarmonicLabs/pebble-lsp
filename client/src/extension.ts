@@ -19,33 +19,27 @@ import {
 	LanguageClient,
 	LanguageClientOptions,
 	ServerOptions,
+	TransportKind,
 } from 'vscode-languageclient/node';
 
 let client: LanguageClient;
 
 export function activate(context: ExtensionContext) {
-	// The server is implemented in node
-	const serverModule = context.asAbsolutePath(
-		path.join('server', 'out', 'server.js')
-	);
-
-	// If the extension is launched in debug mode then the debug server options are used
-	// Otherwise the run options are used
-	// Use system Node to run the server (native modules like tree-sitter
-	// need to match the Node ABI, not Electron's)
+	// the server, bundled with the compiler (`npm run bundle`): JavaScript only, so it runs in
+	// VS Code's own runtime, on any system, with no Node.js installed
+	const serverModule = context.asAbsolutePath( path.join( 'server', 'dist', 'server.cjs' ) );
 	const serverOptions: ServerOptions = {
-		run: { command: 'node', args: [serverModule, '--stdio'] },
-		debug: { command: 'node', args: [serverModule, '--stdio'] },
+		run: { module: serverModule, transport: TransportKind.ipc },
+		debug: { module: serverModule, transport: TransportKind.ipc, options: { execArgv: [ '--nolazy', '--inspect=6009' ] } },
 	};
 
-	// Options to control the language client
 	const clientOptions: LanguageClientOptions = {
-		// Register the server for plain text documents
 		documentSelector: [{ scheme: 'file', language: 'pebble' }],
 		synchronize: {
-			// Notify the server about file changes to '.clientrc files contained in the workspace
-			fileEvents: workspace.createFileSystemWatcher('**/.clientrc')
-		}
+			// a file changed outside the editor (saved elsewhere, a git checkout, a project's options):
+			// the open files reading it are checked again
+			fileEvents: workspace.createFileSystemWatcher( '**/{*.pebble,pebble.config.json}' ),
+		},
 	};
 
 	// Create the language client and start the client.
@@ -79,15 +73,17 @@ export function activate(context: ExtensionContext) {
 }
 
 /**
- * The `pebble` debugger: the adapter (`server/out/debugAdapter.js`, run with the system Node
- * like the server) records the whole evaluation first, so it steps backwards as well as
- * forwards. A "Debug test" lens sits above every test; F5 without a launch configuration
- * debugs the test the cursor is in.
+ * The `pebble` debugger: the adapter (`server/dist/debugAdapter.cjs`) records the whole
+ * evaluation first, so it steps backwards as well as forwards. It runs in a process of its own,
+ * on VS Code's runtime, so a long evaluation does not hold up the editor. A "Debug test" lens
+ * sits above every test; F5 without a launch configuration debugs the test the cursor is in.
  */
 function registerDebugger( context: ExtensionContext ) {
-	const adapter = context.asAbsolutePath( path.join( 'server', 'out', 'debugAdapter.js' ) );
+	const adapter = context.asAbsolutePath( path.join( 'server', 'dist', 'debugAdapter.cjs' ) );
 	context.subscriptions.push( debug.registerDebugAdapterDescriptorFactory( 'pebble', {
-		createDebugAdapterDescriptor: () => new DebugAdapterExecutable( 'node', [ adapter ] ),
+		createDebugAdapterDescriptor: () => new DebugAdapterExecutable(
+			process.execPath, [ adapter ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
+		),
 	}));
 
 	context.subscriptions.push( debug.registerDebugConfigurationProvider( 'pebble', {

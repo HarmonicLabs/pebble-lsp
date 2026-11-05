@@ -81,9 +81,10 @@ function toLsp( loc: Located, root: string ): { uri: string; range: LspRange }
 /** the test's own declaration; its range holds the source, which knows lines and columns */
 function declarationOf( r: TestResult, root: string ): { uri: string; range: LspRange } | undefined
 {
-	const range: any = r.range;
+	// a compiler `SourceRange`: its source counts lines (1-based) and the column of the last line asked
+	const range = r.range as { start: number; end: number; source?: { lineAt?( offset: number ): number; columnAt(): number } } | undefined;
 	const source = range?.source;
-	if( typeof source?.lineAt !== 'function' || !( range.start >= 0 ) ) return undefined;
+	if( range === undefined || source?.lineAt === undefined || !( range.start >= 0 ) ) return undefined;
 	const startLine = source.lineAt( range.start );
 	const startColumn = source.columnAt();
 	const endLine = source.lineAt( range.end );

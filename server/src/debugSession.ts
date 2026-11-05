@@ -7,7 +7,8 @@ import {
 	typeName,
 	valueChildren,
 } from '@harmoniclabs/pebble';
-import type { DebugFrame, DebugRun, DebugStmt, DebugVariable, ValueNode } from '@harmoniclabs/pebble';
+import type { DebugFrame, DebugRun, DebugStmt, DebugVariable, RecordEvaluationOptions, ValueNode } from '@harmoniclabs/pebble';
+import type { DebugProtocol } from '@vscode/debugprotocol';
 import * as path from 'path';
 import * as fs from 'fs';
 import { createFsCompilerIoApi, projectCompilerOptions, projectRootOf } from './project.js';
@@ -34,7 +35,7 @@ export interface PebbleLaunchArgs {
 	maxStates?: number;
 }
 
-type Message = { seq: number, type: string, [k: string]: any };
+type Message = DebugProtocol.ProtocolMessage & Partial<DebugProtocol.Request>;
 
 interface Loaded {
 	run: DebugRun;
@@ -53,7 +54,7 @@ export class PebbleDebugSession
 	private configured = false;
 	private started = false;
 	private readonly breakpoints = new Map<string, Set<number>>();
-	private readonly refs = new Map<number, () => any[]>();
+	private readonly refs = new Map<number, () => DebugProtocol.Variable[]>();
 	private nextRef = 1;
 
 	constructor(
@@ -65,7 +66,7 @@ export class PebbleDebugSession
 	handle( msg: Message ): void
 	{
 		if( msg.type !== 'request' ) return;
-		const respond = ( body?: any ) => this.respond( msg, body );
+		const respond = ( body?: unknown ) => this.respond( msg, body );
 		const fail = ( message: string ) => this.respond( msg, undefined, message );
 		try {
 			switch( msg.command ) {
@@ -100,7 +101,7 @@ export class PebbleDebugSession
 					return;
 				case 'setBreakpoints': {
 					const file = msg.arguments?.source?.path as string | undefined;
-					const lines: number[] = ( msg.arguments?.breakpoints ?? [] ).map( ( b: any ) => b.line );
+					const lines: number[] = ( msg.arguments?.breakpoints ?? [] ).map( ( b: DebugProtocol.SourceBreakpoint ) => b.line );
 					if( file !== undefined ) this.breakpoints.set( normalize( file ), new Set( lines ) );
 					respond({ breakpoints: lines.map( line => ({ verified: this.hasStepAt( file, line ), line }) ) });
 					return;
@@ -255,7 +256,7 @@ export class PebbleDebugSession
 		this.refs.clear();
 		this.nextRef = 1;
 		const step = this.run?.steps[ this.current ];
-		const body: any = { reason, threadId: 1, allThreadsStopped: true };
+		const body: DebugProtocol.StoppedEvent['body'] = { reason, threadId: 1, allThreadsStopped: true };
 		if( reason === 'exception' ) {
 			body.description = 'evaluation failed here';
 			body.text = this.errorMessage();
@@ -279,7 +280,7 @@ export class PebbleDebugSession
 		}));
 	}
 
-	private stackTrace(): any
+	private stackTrace(): DebugProtocol.StackTraceResponse['body']
 	{
 		const frames = this.frames().map( ( f, id ) => {
 			if( f.stmt === undefined ) return { id, name: f.name, line: 0, column: 0 };
@@ -300,7 +301,7 @@ export class PebbleDebugSession
 		return { stackFrames: frames, totalFrames: frames.length };
 	}
 
-	private scopes( frameId: number ): any[]
+	private scopes( frameId: number ): DebugProtocol.Scope[]
 	{
 		const run = this.requireRun();
 		const f = this.frames()[ frameId ];
@@ -328,13 +329,13 @@ export class PebbleDebugSession
 		return scopes;
 	}
 
-	private variable( v: DebugVariable ): any
+	private variable( v: DebugVariable ): DebugProtocol.Variable
 	{
 		if( v.status !== 'value' || v.value === undefined ) return { name: v.v.name, value: `<${v.status}>`, type: typeName( v.v.type ), variablesReference: 0 };
 		return this.nodeVariable( v.v.name, decodeValue( v.value, v.v.type ), typeName( v.v.type ), v.v.name );
 	}
 
-	private nodeVariable( name: string, node: ValueNode, type: string | undefined, evaluateName: string ): any
+	private nodeVariable( name: string, node: ValueNode, type: string | undefined, evaluateName: string ): DebugProtocol.Variable
 	{
 		const children = valueChildren( node );
 		return {
@@ -349,7 +350,7 @@ export class PebbleDebugSession
 	}
 
 	/** `name`, `name.field`, `name[0]`: a variable in scope, or part of its value */
-	private evaluate( expression: string, frameId: number ): any
+	private evaluate( expression: string, frameId: number ): DebugProtocol.EvaluateResponse['body']
 	{
 		const run = this.requireRun();
 		const f = this.frames()[ frameId ];
@@ -373,7 +374,8 @@ export class PebbleDebugSession
 
 	private errorMessage(): string
 	{
-		const result: any = this.run?.recording.result;
+		// a failed evaluation's result is the machine's error, with its message
+		const result = this.run?.recording.result as { msg?: unknown } | undefined;
 		return typeof result?.msg === 'string' ? result.msg : 'the evaluation failed';
 	}
 
@@ -386,14 +388,14 @@ export class PebbleDebugSession
 		return `${run.steps.length} steps, ${outcome} (${budget})`;
 	}
 
-	private ref( items: () => any[] ): number
+	private ref( items: () => DebugProtocol.Variable[] ): number
 	{
 		const id = this.nextRef++;
 		this.refs.set( id, items );
 		return id;
 	}
 
-	private respond( req: Message, body?: any, message?: string ): void
+	private respond( req: Message, body?: unknown, message?: string ): void
 	{
 		this.send({
 			seq: this.seq++,
@@ -406,7 +408,7 @@ export class PebbleDebugSession
 		});
 	}
 
-	private event( event: string, body?: any ): void
+	private event( event: string, body?: unknown ): void
 	{
 		this.send({ seq: this.seq++, type: 'event', event, ...( body !== undefined ? { body } : {} ) });
 	}
@@ -458,7 +460,8 @@ export async function loadRun( args: PebbleLaunchArgs ): Promise<Loaded>
 		const { run } = await compiler.debugScript({
 			term: savedEvaluationTerm( ev ),
 			version: ev.program.version,
-			costModel: ev.costModel as any,
+			// as the machine ran with it, in the JSON form `savedEvaluationToJson` wrote
+			costModel: ev.costModel as RecordEvaluationOptions['costModel'],
 			budget: ev.budget,
 			maxStates: args.maxStates,
 		});

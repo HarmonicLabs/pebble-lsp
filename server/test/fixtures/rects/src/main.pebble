@@ -1,0 +1,13 @@
+import { Coordinates, rectName, isValidRect } from "./lib/rect.pebble";
+
+// a comment, as long as the lines of lib/rect.pebble that have code at the same offsets
+export function nameOf( c: Coordinates ): bytes {
+    assert isValidRect( c );
+    const nm = rectName( c );
+    return nm;
+}
+
+export function width( c: Coordinates ): int {
+    const w = c.x1 - c.x0;
+    return w;
+}

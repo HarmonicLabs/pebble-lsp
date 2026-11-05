@@ -1,0 +1,45 @@
+// SYNTAX TEST "source.pebble" "the keywords Pebble 0.6 has"
+
+data untagged struct Pair { a: int, b: int }
+// <---- storage.modifier.ts
+//   ^^^^^^^^ storage.modifier.ts
+//            ^^^^^^ storage.type.struct.ts
+
+runtime struct Cache { n: int }
+// <------- storage.modifier.ts
+//      ^^^^^^ storage.type.struct.ts
+
+type R = redeemerof Escrow;
+//       ^^^^^^^^^^ keyword.operator.expression.keyof.ts
+
+function f( x: Optional<int> ): int {
+    match( x ) {
+//  ^^^^^ keyword.control.pebble.ts
+        when Some{ value }: return value;
+//      ^^^^ keyword.control.pebble.ts
+    }
+    return 0;
+}
+
+function g( x: Optional<int> ): boolean {
+    return case x is Some{} => true else false;
+//         ^^^^ keyword.control.pebble.ts
+//                ^^ keyword.control.pebble.ts
+}
+
+test adds( n: int via gen() ) {
+// <---- storage.type.ts
+//                ^^^ keyword.control.pebble.ts
+    assert n == n;
+//  ^^^^^^ keyword.control.pebble.ts
+}
+
+contract C {
+    guard check() {}
+//  ^^^^^ storage.type.ts
+    top spend m() {}
+//  ^^^ storage.type.ts
+//      ^^^^^ storage.type.ts
+    nested mint n() {}
+//  ^^^^^^ storage.type.ts
+}

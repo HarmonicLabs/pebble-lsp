@@ -1,15 +1,14 @@
-.vscode/**
-**/*.ts
-**/*.map
-.gitignore
-**/tsconfig.json
-**/tsconfig.base.json
-contributing.md
-.travis.yml
-client/node_modules/**
-!client/node_modules/vscode-jsonrpc/**
-!client/node_modules/vscode-languageclient/**
-!client/node_modules/vscode-languageserver-protocol/**
-!client/node_modules/vscode-languageserver-types/**
-!client/node_modules/{minimatch,brace-expansion,concat-map,balanced-match}/**
-!client/node_modules/{semver,lru-cache,yallist}/**
+# The package ships the bundles (`npm run bundle`) and the static contributions, nothing else:
+# the bundles hold every dependency, so neither node_modules nor sources are needed.
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!language-configuration.json
+!assets/icon.png
+!syntaxes/**
+!snippets/**
+!client/dist/extension.js
+!server/dist/server.cjs
+!server/dist/debugAdapter.cjs
