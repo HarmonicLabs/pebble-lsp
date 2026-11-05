@@ -6,7 +6,7 @@
 		"node": "*"
 	},
 	"dependencies": {
-		"@harmoniclabs/pebble": "0.6.0-dev0",
+		"@harmoniclabs/pebble": "file:../../pebble/packages/pebble/harmoniclabs-pebble-0.6.0-dev0.tgz",
 		"@harmoniclabs/tree-sitter-pebble": "^0.3.0",
 		"@harmoniclabs/uint8array-utils": "^1.0.4",
 		"tree-sitter": "^0.25.0",
@@ -15,6 +15,10 @@
 	},
 	"scripts": {
 		"build": "tsc",
-		"test": "tsc && node --test test/*.test.mjs"
+		"test": "tsc && node --test test/*.test.mjs",
+		"local-deps": "node scripts/local-deps.mjs"
+	},
+	"overrides": {
+		"@harmoniclabs/plutus-machine": "file:../../plutus-machine/harmoniclabs-plutus-machine-3.1.0.tgz"
 	}
 }
