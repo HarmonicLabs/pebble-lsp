@@ -89,6 +89,10 @@ macOS and Windows without Node.js.
 `npm test`: the TextMate grammar's scope tests (`syntaxes/tests`), then the server's (`server/test`),
 which drive the built server over stdio as VS Code does.
 
+`npm run test:integration`: the extension as its package ships it (run `npm run bundle` first), in
+a VS Code downloaded into `.vscode-test`. It needs a display; on Linux without one,
+`xvfb-run -a npm run test:integration`.
+
 ## Architecture
 
 - **Client** (`client/src/extension.ts`): starts the language server and the debug adapter, both
