@@ -1,5 +1,5 @@
-// node --test: the server, driven over stdio as VS Code drives it. L1 to L8 are the defects of
-// the LSP plan (pebble_milestone_3_lsp_plan.md, 2.2) that the server built on tree-sitter had.
+// node --test: the server, driven over stdio as VS Code drives it. L1 to L8 are the defects
+// that the server built on tree-sitter had.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
