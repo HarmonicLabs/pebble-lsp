@@ -191,3 +191,41 @@ test( 'an open document is found however the client spells its URI', async () =>
 	}
 	finally { client.close( OTHER, spelled ); }
 });
+
+test( 'a statement that does not parse leaves the rest of the file checked, and typed', async () => {
+	// an unclosed call in `nameOf`, and `width`, after it, returning bytes
+	const broken = mainText.replace( 'const nm = rectName( c );', 'const nm = rectName( c;' ).replace( '    return w;', '    return #00;' );
+	client.open( MAIN, mainText );
+	client.change( MAIN, broken );
+	try {
+		const diagnostics = await client.diagnostics( MAIN, d => d.length > 1 );
+		assert.ok( diagnostics.some( d => d.message === "')' expected." ), JSON.stringify( diagnostics.map( d => d.message ) ) );
+		const wrongType = diagnostics.find( d => d.message === "Type 'bytes' is not assignable to type 'int'." );
+		assert.equal( wrongType?.range.start.line, positionOf( broken, 'return', 1 ).line );
+		const onParam = await client.request( 'textDocument/hover', at( MAIN, broken, 'c', 4 ) ); // `c.x1`, in `width`
+		assert.match( onParam.contents.value, /\(parameter\) c: Coordinates/ );
+	}
+	finally {
+		client.change( MAIN, mainText );
+		await client.diagnostics( MAIN, d => d.length === 0 );
+	}
+});
+
+test( 'what Pebble 0.6 added checks clean: a map literal, `case` on an optional, `+=`', async () => {
+	// a file of the project that is not on disk yet
+	const NEW = fixture( 'rects', 'src', 'new.pebble' );
+	client.open( NEW, [
+		'export function bump( n: int ): int {',
+		'    let total = n;',
+		'    total += 1;',
+		'    return total;',
+		'}',
+		'export function lookup( k: bytes ): int {',
+		'    const m: LinearMap<bytes, int> = { #01: 10, #02: 20 };',
+		'    return case m.find( ( e ) => e.key == k ) is Some{ value } => value.value is None{} => 0;',
+		'}',
+		'',
+	].join( '\n' ) );
+	try { assert.deepEqual( await client.diagnostics( NEW ), [] ); }
+	finally { client.close( NEW ); }
+});
