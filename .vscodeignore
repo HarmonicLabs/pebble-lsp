@@ -7,7 +7,7 @@
 !LICENSE
 !language-configuration.json
 !assets/icon.png
-!syntaxes/**
+!syntaxes/pebble.tmLanguage.json
 !snippets/**
 !client/dist/extension.js
 !server/dist/server.cjs
