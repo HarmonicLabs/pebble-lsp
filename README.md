@@ -78,20 +78,6 @@ macOS and Windows without Node.js.
 
 ## Development
 
-### Unpublished dependencies
-
-Until `@harmoniclabs/pebble` 0.6.0 and `@harmoniclabs/plutus-machine` 3.1.0 are on npm, the server
-installs them from tarballs packed in the checkouts of `pebble` and `plutus-machine` next to this
-one, on their `pebble-0.6.0` branches (`server/package.json`: a `file:` dependency and a `file:`
-override). Pack them and install the server with
-
-```bash
-cd server && npm run local-deps
-```
-
-and run it again after changing either: npm keeps an installed tarball while its version stays the
-same.
-
 ### Running the extension
 
 1. `npm install`

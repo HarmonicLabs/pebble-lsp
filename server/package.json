@@ -6,18 +6,14 @@
 		"node": "*"
 	},
 	"dependencies": {
-		"@harmoniclabs/pebble": "file:../../pebble/packages/pebble/harmoniclabs-pebble-0.6.0-dev0.tgz",
+		"@harmoniclabs/pebble": "^0.6.2",
 		"@harmoniclabs/uint8array-utils": "^1.0.4",
 		"vscode-languageserver": "^9.0.1",
 		"vscode-languageserver-textdocument": "^1.0.11"
 	},
 	"scripts": {
 		"build": "tsc",
-		"test": "tsc && node --test test/*.test.mjs",
-		"local-deps": "node scripts/local-deps.mjs"
-	},
-	"overrides": {
-		"@harmoniclabs/plutus-machine": "file:../../plutus-machine/harmoniclabs-plutus-machine-3.1.0.tgz"
+		"test": "tsc && node --test test/*.test.mjs"
 	},
 	"devDependencies": {
 		"@vscode/debugprotocol": "1.68.0"
