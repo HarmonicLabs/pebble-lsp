@@ -166,11 +166,15 @@
 				},
 				{
 					"name": "keyword.control.pebble.ts",
-					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(assert|trace|fail|match)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
+					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(assert|trace|fail|match|when|is|via)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
 				},
 				{
 					"name": "storage.type.ts",
-					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(contract|param|spend|mint|certify|withdraw|propose|vote|context)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
+					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(contract|param|spend|mint|certify|withdraw|propose|vote|guard|top|nested|context|test)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
+				},
+				{
+					"name": "storage.type.ts",
+					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(using)(?=\\s*\\{)"
 				}
 			]
 		},
@@ -1813,7 +1817,7 @@
 		},
 		"struct-declaration": {
 			"name": "meta.struct.ts",
-			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(\\bdeclare)\\s+)?\\b(struct)\\b(?=\\s+|/[/*])",
+			"begin": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:(\\bexport)\\s+)?(?:(\\bdeclare)\\s+)?(?:(\\bdata|\\bruntime)\\s+)?(?:(\\buntagged)\\s+)?\\b(struct)\\b(?=\\s+|/[/*])",
 			"beginCaptures": {
 				"1": {
 					"name": "keyword.control.export.ts"
@@ -1822,6 +1826,12 @@
 					"name": "storage.modifier.ts"
 				},
 				"3": {
+					"name": "storage.modifier.ts"
+				},
+				"4": {
+					"name": "storage.modifier.ts"
+				},
+				"5": {
 					"name": "storage.type.struct.ts"
 				}
 			},
@@ -2058,12 +2068,15 @@
 		},
 		"contract-method": {
 			"name": "meta.contract.method.ts",
-			"begin": "(?<![_$[:alnum:]])\\b(spend|mint|certify|withdraw|propose|vote)\\b\\s+([_$[:alpha:]][_$[:alnum:]]*)\\s*(?=\\()",
+			"begin": "(?<![_$[:alnum:]])\\b(?:(top|nested)\\s+)?(spend|mint|certify|withdraw|propose|vote|guard)\\b\\s+([_$[:alpha:]][_$[:alnum:]]*)\\s*(?=\\()",
 			"beginCaptures": {
 				"1": {
 					"name": "storage.type.ts"
 				},
 				"2": {
+					"name": "storage.type.ts"
+				},
+				"3": {
 					"name": "meta.definition.method.ts entity.name.function.ts"
 				}
 			},
@@ -3713,6 +3726,10 @@
 					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))instanceof(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
 				},
 				{
+					"name": "keyword.control.pebble.ts",
+					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(case|is|via|fail)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
+				},
+				{
 					"name": "keyword.operator.new.ts",
 					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))new(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
 				},
@@ -4852,7 +4869,7 @@
 				},
 				{
 					"name": "keyword.operator.expression.keyof.ts",
-					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))keyof(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
+					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(?:keyof|redeemerof)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
 				},
 				{
 					"name": "keyword.operator.ternary.ts",

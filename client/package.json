@@ -1,11 +1,10 @@
 {
 	"name": "pebble-lsp-client",
-	"version": "0.0.1",
+	"version": "0.6.4",
 	"engines": {
 		"vscode": "^1.85.0"
 	},
 	"dependencies": {
-		"glob": "^11.0.0",
 		"vscode-languageclient": "^9.0.1"
 	},
 	"devDependencies": {

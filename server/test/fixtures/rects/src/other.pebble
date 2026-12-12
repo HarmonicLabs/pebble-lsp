@@ -1,0 +1,5 @@
+import { rectName, Coordinates } from "./lib/rect.pebble";
+
+export function twice( c: Coordinates ): bytes {
+    return rectName( c );
+}

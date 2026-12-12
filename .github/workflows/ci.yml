@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: install
+        run: |
+          npm ci --ignore-scripts
+          (cd client && npm ci)
+          (cd server && npm ci)
+      - name: lint
+        run: npm run lint
+      - name: tests (grammar, server)
+        run: npm test
+      - name: the server tests on the bundled server
+        run: npm run bundle && node --test server/test/lsp.test.mjs
+        env:
+          PEBBLE_LSP_SERVER: ${{ github.workspace }}/server/dist/server.cjs
+      - name: integration tests, in VS Code
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:integration
+      - name: package
+        run: npm run package
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: pebble-lsp-vsix
+          path: "*.vsix"

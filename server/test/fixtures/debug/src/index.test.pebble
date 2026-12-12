@@ -1,0 +1,44 @@
+function sumTo( n: int ): int {
+    let acc = 0;
+    for( let i = 1; i <= n; i++ ) {
+        acc = acc + i;
+    }
+    return acc;
+}
+
+function classify( x: int ): int {
+    if( x > 10 ) {
+        return 2;
+    }
+    let y = x * 2;
+    if( y > 10 ) {
+        y = y - 1;
+    } else {
+        y = y + 1;
+    }
+    return y;
+}
+
+function firstBig( xs: List<int> ): int {
+    for( const x of xs ) {
+        if( x > 5 ) return x;
+    }
+    return 0;
+}
+
+test sums() {
+    const s = sumTo( 4 );
+    assert s == 10;
+    const c = classify( 3 );
+    assert c == 7;
+    const f = firstBig( [ 1, 7, 9 ] );
+    assert f == 7;
+    const big = classify( 20 );
+    assert big == 3 else "big is 2, not 3";
+}
+
+test passes() {
+    const a = 2;
+    const b = a * 21;
+    assert b == 42;
+}

@@ -1,0 +1,15 @@
+contract Escrow {
+
+    param owner: PubKeyHash;
+
+    state Locked {
+        deadline: int;
+
+        spend unlock( amount: int ) {
+            const { tx, state: { deadline } } = context;
+            assert tx.requiredSigners.includes( this.owner );
+            assert amount > 0;
+            assert deadline > 0;
+        }
+    }
+}

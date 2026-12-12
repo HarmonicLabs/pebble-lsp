@@ -1,19 +1,21 @@
 {
 	"name": "pebble-lsp-server",
-	"version": "0.0.1",
+	"version": "0.6.4",
 	"type": "module",
 	"engines": {
 		"node": "*"
 	},
 	"dependencies": {
-		"@harmoniclabs/pebble": "^0.3.0",
-		"@harmoniclabs/tree-sitter-pebble": "^0.3.0",
+		"@harmoniclabs/pebble": "^0.6.4",
 		"@harmoniclabs/uint8array-utils": "^1.0.4",
-		"tree-sitter": "^0.25.0",
 		"vscode-languageserver": "^9.0.1",
 		"vscode-languageserver-textdocument": "^1.0.11"
 	},
 	"scripts": {
-		"build": "tsc"
+		"build": "tsc",
+		"test": "tsc && node --test test/debugSession.test.mjs test/lsp.test.mjs test/testDiagnostics.test.mjs"
+	},
+	"devDependencies": {
+		"@vscode/debugprotocol": "1.68.0"
 	}
 }
