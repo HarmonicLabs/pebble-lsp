@@ -9,6 +9,10 @@ import { runTests } from '@vscode/test-electron';
 
 const here = path.dirname( fileURLToPath( import.meta.url ) );
 
+// Running inside VS Code's integrated terminal inherits ELECTRON_RUN_AS_NODE=1,
+// which prevents the downloaded VS Code binary from launching as Electron.
+delete process.env.ELECTRON_RUN_AS_NODE;
+
 try {
 	const code = await runTests({
 		extensionDevelopmentPath: path.resolve( here, '..', '..' ),

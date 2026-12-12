@@ -38,4 +38,11 @@ exports.run = async function () {
 	assert.equal( failures.length, 1 );
 	assert.equal( failures[0].range.start.line, 1 );
 	assert.match( failures[0].message, /small|too small/ );
+
+	// both Debug test and Profile test lenses sit above `test fine()`
+	const lenses = await vscode.commands.executeCommand( 'vscode.executeCodeLensProvider', uri );
+	const titles = ( lenses ?? [] ).map( l => l.command?.title );
+	assert.ok( titles.includes( 'Debug test' ) );
+	assert.ok( titles.includes( 'Profile test' ) );
+	await vscode.commands.executeCommand( 'pebble.profileTest', uri.toString(), 'fine' );
 };

@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.6.0
+## 0.6.4
 
-The language server is rebuilt on the Pebble compiler: every answer comes from `check()`, its
-types and its symbol index, for the files of the whole project. It needs Pebble 0.6.
+The language server is rebuilt on the Pebble 0.6.4 compiler: every answer comes from `check()`, its
+types and its symbol index, for the files of the whole project.
 
 ### New
 
@@ -15,9 +15,13 @@ types and its symbol index, for the files of the whole project. It needs Pebble 
   of a contract method's `context`, the exports of a file in an `import`, types after `:`.
 - **Signature help**, **workspace symbols**, and an **import quick fix** for a name another file
   of the project exports.
-- **Run Tests** and the **debugger** (see the README).
+- **Run Tests**, **Profile Test** (CPU, memory, fee, hot lines and script-size breakdown via
+  `Compiler.profileTest`, with a **Profile test** lens above every `test`), and the **debugger**
+  (see the README).
 - The grammar has `test`, `via`, `guard`, `top`, `nested`, `when`, `is`, `case`, `runtime`,
-  `untagged` and `redeemerof`.
+  `untagged`, `redeemerof`, and destructuring `using { ... } = ...`.
+- Bundled with `@harmoniclabs/pebble` `0.6.4` (Windows path support, top-level `using`, integer
+  `match`/`case`, `fail` expression arms, V3 optimizations and streaming profiler).
 
 ### Fixed
 

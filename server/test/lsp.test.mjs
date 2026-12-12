@@ -229,3 +229,41 @@ test( 'what Pebble 0.6 added checks clean: a map literal, `case` on an optional,
 	try { assert.deepEqual( await client.diagnostics( NEW ), [] ); }
 	finally { client.close( NEW ); }
 });
+
+test( 'Pebble 0.6.2 to 0.6.4 syntax checks clean: int match, fail arm, top-level using, callable struct field', async () => {
+	const NEW = fixture( 'rects', 'src', 'v064.pebble' );
+	client.open( NEW, [
+		'namespace Math {',
+		'    export function double( x: int ): int { return x * 2; }',
+		'}',
+		'using { double } = Math;',
+		'runtime struct Ops { apply: ( x: int ) => int }',
+		'export function dispatch( n: int ): int {',
+		'    const ops = Ops{ apply: double };',
+		'    if( n < 0 ) fail;',
+		'    return case n is 0 => 0 is 1 => ops.apply( 1 ) else fail;',
+		'}',
+		'',
+	].join( '\n' ) );
+	try { assert.deepEqual( await client.diagnostics( NEW ), [] ); }
+	finally { client.close( NEW ); }
+});
+
+test( 'profiling a test returns CPU, memory, script size and a formatted report', async () => {
+	const DBG = fixture( 'debug', 'src', 'index.test.pebble' );
+	client.open( DBG );
+	try {
+		const res = await client.request( 'workspace/executeCommand', {
+			command: 'pebble.server.profileTest',
+			arguments: [ uri( DBG ), 'passes' ],
+		});
+		assert.equal( res.error, undefined );
+		assert.equal( res.passed, true );
+		assert.ok( res.cpu > 0 );
+		assert.ok( res.mem > 0 );
+		assert.ok( res.scriptBytes > 0 );
+		assert.match( res.text, /test passes/ );
+		assert.match( res.text, /Script Size Breakdown/ );
+	}
+	finally { client.close( DBG ); }
+});

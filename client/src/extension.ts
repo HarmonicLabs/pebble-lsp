@@ -115,14 +115,47 @@ function registerDebugger( context: ExtensionContext ) {
 			const text = document.getText();
 			for( const m of text.matchAll( TEST_DECL ) ) {
 				const pos = document.positionAt( m.index! + m[0].indexOf( 'test' ) );
-				lenses.push( new CodeLens( new Range( pos, pos ), {
-					title: 'Debug test',
-					command: 'pebble.debugTest',
-					arguments: [ document.uri.fsPath, m[1] ],
-				}));
+				lenses.push(
+					new CodeLens( new Range( pos, pos ), {
+						title: 'Debug test',
+						command: 'pebble.debugTest',
+						arguments: [ document.uri.fsPath, m[1] ],
+					}),
+					new CodeLens( new Range( pos, pos ), {
+						title: 'Profile test',
+						command: 'pebble.profileTest',
+						arguments: [ document.uri.toString(), m[1] ],
+					})
+				);
 			}
 			return lenses;
 		},
+	}));
+
+	const profilerOutput = window.createOutputChannel( 'Pebble Profiler' );
+	context.subscriptions.push( profilerOutput );
+
+	context.subscriptions.push( commands.registerCommand( 'pebble.profileTest', async ( uriString?: string, name?: string ) => {
+		if( !uriString || !name ) {
+			const at = testAtCursor();
+			if( at === undefined ) {
+				window.showWarningMessage( 'Pebble: put the cursor in a test to profile it' );
+				return;
+			}
+			uriString = Uri.file( at.file ).toString();
+			name = at.name;
+		}
+		const result = await client.sendRequest( ExecuteCommandRequest.type, {
+			command: 'pebble.server.profileTest',
+			arguments: [ uriString, name ],
+		});
+		if( result?.error ) {
+			window.showErrorMessage( `Pebble profile: ${result.error}` );
+			return;
+		}
+		profilerOutput.clear();
+		profilerOutput.appendLine( result?.text ?? '' );
+		profilerOutput.show( true );
 	}));
 
 	context.subscriptions.push( commands.registerCommand( 'pebble.debugTest', async ( file?: string, name?: string ) => {

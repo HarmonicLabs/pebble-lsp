@@ -34,6 +34,19 @@ test adds( n: int via gen() ) {
 //  ^^^^^^ keyword.control.pebble.ts
 }
 
+using { add } = std.int;
+// <----- storage.type.ts
+
+using B = std.bytes;
+// <----- storage.type.ts
+
+function pick( n: int ): int {
+    return case n is 0 => 1 else fail;
+//         ^^^^ keyword.control.pebble.ts
+//                ^^ keyword.control.pebble.ts
+//                               ^^^^ keyword.control.pebble.ts
+}
+
 contract C {
     guard check() {}
 //  ^^^^^ storage.type.ts

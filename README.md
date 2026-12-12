@@ -15,7 +15,7 @@
 # Pebble LSP
 
 Language support for [Pebble](https://github.com/HarmonicLabs/pebble) in VS Code: diagnostics,
-hover, navigation, rename, completion, tests and a debugger.
+hover, navigation, rename, completion, tests, profiler and a debugger.
 
 Every answer comes from the Pebble compiler (`@harmoniclabs/pebble`), the one that compiles your
 contracts: the editor says what `pebble compile` says.
@@ -46,6 +46,10 @@ contracts: the editor says what `pebble compile` says.
   (the compiler's source maps say which line of the Pebble source failed). The diagnostic's
   related information lists the open calls and the test itself; editing a file clears its
   test diagnostics until the next run.
+- **Profiler** (`Profile test` lens above every `test`, or `Pebble: Profile Test` in the command
+  palette): profiles the test with the compiler's streaming profiler and prints CPU, memory, fee
+  estimates, builtins vs CEK overhead, hot lines and script-size breakdown in the `Pebble Profiler`
+  output channel.
 - **Debugger** (`pebble` debug type): steps through a test, or a script evaluation buildooor
   saved, statement by statement, **forwards and backwards** (Step Back, Reverse Continue), with
   the variables' names, types and values:
@@ -96,7 +100,8 @@ a VS Code downloaded into `.vscode-test`. It needs a display; on Linux without o
 ## Architecture
 
 - **Client** (`client/src/extension.ts`): starts the language server and the debug adapter, both
-  in VS Code's own runtime; the "Debug test" lenses and the `Pebble: Run Tests` command.
+  in VS Code's own runtime; the "Debug test" and "Profile test" lenses and the `Pebble: Run Tests`
+  and `Pebble: Profile Test` commands.
 - **Server** (`server/src`), on the compiler's `check()`:
   - `workspace.ts`: the open documents over the disk, checks that know which files (and which
     versions) they read, so they are reused until one changes, and the projects;

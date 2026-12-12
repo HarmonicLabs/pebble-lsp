@@ -9,7 +9,7 @@ import {
 	DiagnosticSeverity, FileChangeType, ResponseError, type Diagnostic, type InitializeResult,
 } from 'vscode-languageserver/node.js';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { Compiler } from '@harmoniclabs/pebble';
+import { Compiler, formatProfileReport } from '@harmoniclabs/pebble';
 import { DiagnosticsPublisher } from './diagnostics.js';
 import { hover } from './hover.js';
 import { definition, highlights, prepareRename, references, rename } from './navigation.js';
@@ -17,12 +17,14 @@ import { completion, signatureHelp } from './completion.js';
 import { documentSymbols, semanticTokens, semanticTokensLegend, workspaceSymbols } from './outline.js';
 import { importActions } from './codeActions.js';
 import { lineIndexOf } from './positions.js';
-import { projectCompilerOptions } from './project.js';
+import { projectCompilerOptions, projectRootOf } from './project.js';
 import { testFailureDiagnostics } from './testDiagnostics.js';
 import { fileOf, Workspace } from './workspace.js';
 
 /** runs a file's tests; its failures become diagnostics where they failed (sourcemaps) */
 const RUN_TESTS_COMMAND = 'pebble.server.runTests';
+/** profiles one test of a file (CPU, memory, fee, hot lines, script size) */
+const PROFILE_TEST_COMMAND = 'pebble.server.profileTest';
 /** a change is checked once typing pauses this long */
 const CHECK_DELAY_MS = 150;
 
@@ -45,7 +47,7 @@ connection.onInitialize( (): InitializeResult => ({
 		workspaceSymbolProvider: true,
 		codeActionProvider: { codeActionKinds: [ CodeActionKind.QuickFix ] },
 		semanticTokensProvider: { legend: semanticTokensLegend, full: true },
-		executeCommandProvider: { commands: [ RUN_TESTS_COMMAND ] },
+		executeCommandProvider: { commands: [ RUN_TESTS_COMMAND, PROFILE_TEST_COMMAND ] },
 	},
 }) );
 
@@ -196,10 +198,22 @@ connection.languages.semanticTokens.on( p => answer( 'semantic tokens', { data: 
 // --- tests ---
 
 connection.onExecuteCommand( async params => {
-	if( params.command !== RUN_TESTS_COMMAND ) return undefined;
-	const uri = params.arguments?.[0];
-	if( typeof uri !== 'string' ) return { error: 'expected the uri of a .pebble file' };
-	return runTests( uri );
+	if( params.command === RUN_TESTS_COMMAND ) {
+		const uri = params.arguments?.[0];
+		if( typeof uri !== 'string' ) {
+			return { error: 'expected the uri of a .pebble file' };
+		}
+		return runTests( uri );
+	}
+	if( params.command === PROFILE_TEST_COMMAND ) {
+		const uri = params.arguments?.[0];
+		const name = params.arguments?.[1];
+		if( typeof uri !== 'string' || typeof name !== 'string' || name.length === 0 ) {
+			return { error: 'expected the uri of a .pebble file and a test name' };
+		}
+		return profileTest( uri, name );
+	}
+	return undefined;
 });
 
 /**
@@ -209,11 +223,13 @@ connection.onExecuteCommand( async params => {
 async function runTests( uri: string ): Promise<{ passed: number; failed: number; skipped: number } | { error: string }>
 {
 	const file = fileOf( uri );
-	if( !file ) return { error: 'not a file: ' + uri };
-	const root = path.dirname( file ) + '/';
+	if( !file ) {
+		return { error: 'not a file: ' + uri };
+	}
+	const root = projectRootOf( file ) + path.sep;
 	let results;
 	try {
-		const compiler = new Compiler( workspace.compilerIo(), projectCompilerOptions( file ) );
+		const compiler = new Compiler( workspace.compilerIo(), { ...projectCompilerOptions( file ), silent: true } );
 		results = await compiler.test({ entry: file, root });
 	} catch( error ) {
 		return { error: error instanceof Error ? error.message : String( error ) };
@@ -238,6 +254,38 @@ async function runTests( uri: string ): Promise<{ passed: number; failed: number
 	const failed = results.filter( r => !r.passed && !r.skippedReason ).length;
 	const skipped = results.filter( r => r.skippedReason ).length;
 	return { passed: results.length - failed - skipped, failed, skipped };
+}
+
+/**
+ * Profiles one test of the file at `uri` using streaming CEK hooks and returns a formatted
+ * execution-budget and script-size report.
+ */
+async function profileTest( uri: string, name: string ): Promise<{
+	text: string;
+	passed: boolean;
+	cpu: number;
+	mem: number;
+	scriptBytes: number;
+} | { error: string }>
+{
+	const file = fileOf( uri );
+	if( !file ) {
+		return { error: 'not a file: ' + uri };
+	}
+	const root = projectRootOf( file ) + path.sep;
+	try {
+		const compiler = new Compiler( workspace.compilerIo(), { ...projectCompilerOptions( file ), root, entry: file, silent: true } );
+		const { report } = await compiler.profileTest({ entry: file, root, name });
+		return {
+			text: formatProfileReport( report ),
+			passed: report.summary.passed,
+			cpu: report.summary.cpu,
+			mem: report.summary.mem,
+			scriptBytes: report.summary.scriptBytes,
+		};
+	} catch( error ) {
+		return { error: error instanceof Error ? error.message : String( error ) };
+	}
 }
 
 documents.listen( connection );

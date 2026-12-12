@@ -1,12 +1,12 @@
 {
 	"name": "pebble-lsp-server",
-	"version": "0.0.1",
+	"version": "0.6.4",
 	"type": "module",
 	"engines": {
 		"node": "*"
 	},
 	"dependencies": {
-		"@harmoniclabs/pebble": "^0.6.2",
+		"@harmoniclabs/pebble": "^0.6.4",
 		"@harmoniclabs/uint8array-utils": "^1.0.4",
 		"vscode-languageserver": "^9.0.1",
 		"vscode-languageserver-textdocument": "^1.0.11"

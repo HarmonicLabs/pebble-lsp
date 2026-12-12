@@ -3,7 +3,7 @@
 	"displayName": "Pebble Language",
 	"description": "Language support for Pebble including syntax highlighting and LSP",
 	"publisher": "HarmonicLabs",
-	"version": "0.6.0",
+	"version": "0.6.4",
 	"repository": "https://github.com/HarmonicLabs/pebble-lsp",
 	"icon": "assets/icon.png",
 	"categories": [
@@ -113,6 +113,11 @@
 				"command": "pebble.debugTest",
 				"title": "Debug Test",
 				"category": "Pebble"
+			},
+			{
+				"command": "pebble.profileTest",
+				"title": "Profile Test",
+				"category": "Pebble"
 			}
 		],
 		"menus": {
@@ -123,6 +128,10 @@
 				},
 				{
 					"command": "pebble.debugTest",
+					"when": "editorLangId == pebble"
+				},
+				{
+					"command": "pebble.profileTest",
 					"when": "editorLangId == pebble"
 				}
 			]
