@@ -1,6 +1,8 @@
 // node --test: failing pebble tests become diagnostics where they failed
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Compiler, createMemoryCompilerIoApi, testOptions, COMPILER_VERSION } from '@harmoniclabs/pebble';
 import { testFailureDiagnostics } from '../out/testDiagnostics.js';
 
@@ -28,7 +30,7 @@ test( 'a failing test is reported where it failed, with its callers', async () =
 	const diagnostics = testFailureDiagnostics( results, '/project' );
 	assert.equal( diagnostics.length, 1 );
 	const [ d ] = diagnostics;
-	assert.equal( d.uri, 'file:///project/main.pebble' );
+	assert.equal( d.uri, pathToFileURL( path.resolve( '/project', 'main.pebble' ) ).toString() );
 	// line 2, column 5 (zero-based: 1, 4): the assert in `check`
 	assert.deepEqual( d.range.start, { line: 1, character: 4 } );
 	assert.match( d.message, /^test small failed: / );
